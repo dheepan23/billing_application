@@ -29,7 +29,9 @@ export interface BillItem {
 }
 export interface Bill {
   id?: number; billNo: string; customerId: number | null; customerName: string; customerPhone: string; customerCity?: string
-  previousCustomers?: { name: string; phone: string; city: string; replacedAt: ISODate }[]  // set when a bill is re-assigned
+  customerAddress?: string    // printed on the estimate
+  introducer?: string         // INTERNAL ONLY: who referred/brought the customer. Shown in the app, never printed (see BillView).
+  previousCustomers?: { name: string; phone: string; city: string; address?: string; replacedAt: ISODate }[]  // set when a bill is re-assigned
   items: BillItem[]; subtotal: number; discountPercent?: number; discount: number; total: number; createdAt: ISODate
 }
 

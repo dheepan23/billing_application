@@ -5,12 +5,25 @@ import { planImport, type ImportPlan } from '../lib/importExport'
 
 const now = () => new Date().toISOString()
 
+/** Cd.No (sourceSerial) identifies a product when billing by code, so two products may not share one. */
+async function assertCdNoFree(cdNo: number | null | undefined, ownId?: number) {
+  if (cdNo == null) return
+  const other = await db.products.where('sourceSerial').equals(cdNo).first()
+  if (other && other.id !== ownId) throw new Error(`Cd.No ${cdNo} is already used by "${other.name}".`)
+}
+
 export async function addProduct(input: ProductInput): Promise<number> {
   const t = now()
-  return db.products.add({ ...input, createdAt: t, updatedAt: t })
+  return db.transaction('rw', db.products, async () => {
+    await assertCdNoFree(input.sourceSerial)
+    return db.products.add({ ...input, createdAt: t, updatedAt: t })
+  })
 }
 export async function updateProduct(id: number, changes: Partial<ProductInput>) {
-  await db.products.update(id, { ...changes, updatedAt: now() })
+  await db.transaction('rw', db.products, async () => {
+    await assertCdNoFree(changes.sourceSerial, id)
+    await db.products.update(id, { ...changes, updatedAt: now() })
+  })
 }
 export const setProductActive = (id: number, isActive: boolean) => updateProduct(id, { isActive })
 

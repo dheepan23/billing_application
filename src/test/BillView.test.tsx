@@ -18,3 +18,14 @@ it('labels the number as Est No and shows the city', () => {
   expect(screen.getByText(/Est No/)).toBeInTheDocument(); expect(screen.queryByText(/Bill No/)).toBeNull()
   expect(screen.getByText('Ravi, Madurai')).toBeInTheDocument()
 })
+
+it('prints the address but NEVER the introducer', () => {
+  const { container } = render(<BillView bill={{ ...bill, customerAddress: '12, Car Street', introducer: 'Murugan' }} />)
+  expect(screen.getByText('Address: 12, Car Street')).toBeInTheDocument()
+  expect(container).not.toHaveTextContent('Murugan')
+})
+
+it('labels the line counter as Sl.No on the printout', () => {
+  render(<BillView bill={bill} />)
+  expect(screen.getByRole('columnheader', { name: 'Sl.No' })).toBeInTheDocument()
+})

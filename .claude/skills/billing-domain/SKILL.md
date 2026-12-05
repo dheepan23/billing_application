@@ -16,7 +16,8 @@ If a request conflicts with a rule here, raise it with the user before you chang
 | Estimate, Est No | `Bill`, `billNo` (`B-0001`) | It's an *estimate*, not a GST tax invoice. Keep the UI wording "Estimate". |
 | Rate | `price` | Per **printed selling unit** (`unit`: "1 Pkt", "BOX", "50 BOX"...) |
 | Qty | `quantity` | Number of selling units, a whole number ≥ 1 |
-| S.No | `sourceSerial` | Serial from the supplier price list (null for combos and products added by hand) |
+| Cd.No | `sourceSerial` | Product code (from the supplier price list; can be set on hand-added products). **Unique** (repo enforces it) so typing it in billing picks exactly one product. Null for combos. Import also accepts old `S.No`/`Serial No.` headers. |
+| Sl.No | line index + 1 | Running line count on the billing table and the printout (not stored). "Total items" = number of lines. |
 
 ## Money: non-negotiable
 - All arithmetic is done in **integer paise**: `toPaise`/`fromPaise` in `src/lib/money.ts`. Never add,
@@ -42,9 +43,16 @@ If a request conflicts with a rule here, raise it with the user before you chang
 
 ## Printed estimate (`src/components/BillView.tsx`)
 Shop header (from Settings; blank by default, never pre-filled with the supplier's details) → Est No and
-date/time → customer (name, city, phone) → `# | Item | Qty × unit | Rate | Amount` → subtotal,
+date/time → customer (name, city, phone, address) → `Sl.No | Item | Qty × unit | Rate | Amount` → subtotal,
 discount (%) → **Total** → thank-you line. Anything new that a customer must see goes here and
 must still fit on A5/A4 portrait.
+
+### Internal-only fields: never printed
+`Bill.introducer` (who referred/brought the customer) is for the shop only. It's captured on the Billing screen
+(dashed "not printed" input), shown in the app via `BillInternalInfo` (outside `.print-area`, `no-print`), listed and
+searchable on the Bills page, and **must never be rendered inside `BillView`**. Tests in `BillView.test.tsx` and
+`Billing.ui.test.tsx` guard this. Any future internal field (commission, notes) follows the same pattern.
+`replaceBillCustomer` replaces the printed customer details (including address) but keeps the introducer.
 
 ## Catalogue facts
 - 122 price-list products + 3 combo packs, seeded once (`seedCatalogueOnce`), with Tamil names kept **as printed**.

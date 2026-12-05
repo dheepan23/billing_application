@@ -27,3 +27,16 @@ describe('database', () => {
   })
   it('rejects foreign backup files', async () => { await expect(restoreBackup({ hello: 1 })).rejects.toThrow() })
 })
+
+describe('Cd.No uniqueness', () => {
+  it('blocks a second product with the same Cd.No, allows re-saving its own', async () => {
+    await seedCatalogueOnce()
+    await expect(addProduct({ ...catalogueProducts()[0], name: 'Copy', sourceSerial: 1 })).rejects.toThrow(/Cd.No 1 is already used/)
+    const p = (await db.products.where('sourceSerial').equals(1).first())!
+    await expect(updateProduct(p.id!, { sourceSerial: 1, price: 25 })).resolves.toBeUndefined()
+    const other = (await db.products.where('sourceSerial').equals(2).first())!
+    await expect(updateProduct(other.id!, { sourceSerial: 1 })).rejects.toThrow()
+    expect(await addProduct({ ...catalogueProducts()[0], name: 'New', sourceSerial: 500 })).toBeGreaterThan(0)
+    expect(await addProduct({ ...catalogueProducts()[0], name: 'No code', sourceSerial: null })).toBeGreaterThan(0)
+  })
+})

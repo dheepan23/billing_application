@@ -21,7 +21,7 @@ export default function Products() {
   const categories = useMemo(() => [...new Set((products ?? []).map(p => p.category))].sort(), [products])
   const rows = useMemo(() => (products ?? []).filter(p => {
     const s = q.trim().toLowerCase()
-    if (s && !p.name.toLowerCase().includes(s) && !p.tamilName.includes(q.trim())) return false
+    if (s && !p.name.toLowerCase().includes(s) && !p.tamilName.includes(q.trim()) && String(p.sourceSerial ?? '') !== s) return false
     if (cat && p.category !== cat) return false
     return show === 'all' || (show === 'active' && p.isActive) || (show === 'inactive' && !p.isActive) ||
       (show === 'low' && p.isActive && isLowStock(p)) || (show === 'review' && p.needsReview)
@@ -58,7 +58,7 @@ export default function Products() {
       {msg && <p className="mb-3 rounded bg-blue-50 p-2 text-sm text-blue-900" role="status">{msg}</p>}
 
       <div className="mb-3 flex flex-wrap gap-2">
-        <input className={`${input} max-w-xs`} placeholder="Search by name…" aria-label="Search products" value={q} onChange={e => setQ(e.target.value)} />
+        <input className={`${input} max-w-xs`} placeholder="Search by Cd.No or name…" aria-label="Search products" value={q} onChange={e => setQ(e.target.value)} />
         <select className={`${input} max-w-xs`} aria-label="Filter by category" value={cat} onChange={e => setCat(e.target.value)}>
           <option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}
         </select>
@@ -72,11 +72,12 @@ export default function Products() {
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-100 text-xs uppercase text-slate-600"><tr>
-            <th className="p-2">ID</th><th className="p-2">Product</th><th className="p-2">Category</th><th className="p-2 text-right">Price</th>
+            <th className="p-2">Cd.No</th><th className="p-2">ID</th><th className="p-2">Product</th><th className="p-2">Category</th><th className="p-2 text-right">Price</th>
             <th className="p-2">Unit</th><th className="p-2 text-right">Stock</th><th className="p-2">Status</th><th className="p-2" /></tr></thead>
           <tbody>{rows.map(p => (
             <tr key={p.id} className={`border-t border-slate-100 ${p.isActive ? '' : 'text-slate-400'}`}>
-              <td className="p-2 font-mono text-xs">{productCode(p)}</td>
+              <td className="p-2 font-mono">{p.sourceSerial ?? '—'}</td>
+              <td className="p-2 font-mono text-xs text-slate-500">{productCode(p)}</td>
               <td className="p-2"><div>{p.name}</div>{p.tamilName && <div className="text-xs text-slate-500">{p.tamilName}</div>}</td>
               <td className="p-2 text-xs">{p.category}</td>
               <td className="p-2 text-right">{formatINR(p.price)}</td>
@@ -93,7 +94,7 @@ export default function Products() {
                 <button className="text-slate-600" onClick={() => setProductActive(p.id!, !p.isActive)}>{p.isActive ? 'Deactivate' : 'Activate'}</button>
               </td>
             </tr>))}
-            {products && rows.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-slate-500">No products match.</td></tr>}
+            {products && rows.length === 0 && <tr><td colSpan={9} className="p-6 text-center text-slate-500">No products match.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -108,7 +109,7 @@ export default function Products() {
             {([['Product ID', productCode(dialog.product)], ['Tamil name', dialog.product.tamilName || '—'], ['Category', dialog.product.category],
               ['Price', `${formatINR(dialog.product.price)} per ${dialog.product.unit}`], ['Current stock', dialog.product.currentStock],
               ['Low-stock threshold', dialog.product.lowStockThreshold], ['Status', dialog.product.isActive ? 'Active' : 'Inactive'],
-              ['Price list serial', dialog.product.sourceSerial ?? '—'], ['Created', new Date(dialog.product.createdAt).toLocaleString()],
+              ['Cd.No', dialog.product.sourceSerial ?? '—'], ['Created', new Date(dialog.product.createdAt).toLocaleString()],
               ['Updated', new Date(dialog.product.updatedAt).toLocaleString()]] as const).map(([k, val]) => (
               <div key={k}><dt className="text-xs text-slate-500">{k}</dt><dd>{val}</dd></div>))}
           </dl>

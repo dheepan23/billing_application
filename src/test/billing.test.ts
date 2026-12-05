@@ -73,3 +73,21 @@ describe('city and replace customer', () => {
     await expect(replaceBillCustomer(b.id!, { name: ' ', phone: '', city: '' })).rejects.toThrow()
   })
 })
+
+describe('address and introducer', () => {
+  it('stores both (trimmed) on the estimate and the address on the customer', async () => {
+    const b = await saveBill({ customerName: 'Ravi', customerPhone: '999', customerCity: 'Madurai', customerAddress: ' 12, Car St ', introducer: ' Murugan ', lines: [line(1, 1)], discountPercent: 0 })
+    expect(b).toMatchObject({ customerAddress: '12, Car St', introducer: 'Murugan' })
+    expect((await db.customers.toArray())[0].address).toBe('12, Car St')
+  })
+  it('works without them (older callers / walk-in)', async () => {
+    const b = await saveBill({ customerName: '', customerPhone: '', customerCity: '', lines: [line(1, 1)], discountPercent: 0 })
+    expect(b).toMatchObject({ customerAddress: '', introducer: '' })
+  })
+  it('replace customer swaps the printed address and keeps the introducer', async () => {
+    const b = await saveBill({ customerName: 'Ravi', customerPhone: '999', customerCity: 'Madurai', customerAddress: 'Old St', introducer: 'Murugan', lines: [line(1, 1)], discountPercent: 0 })
+    const r = await replaceBillCustomer(b.id!, { name: 'Kumar', phone: '', city: '' })
+    expect(r).toMatchObject({ customerAddress: '', introducer: 'Murugan' })
+    expect(r.previousCustomers![0]).toMatchObject({ name: 'Ravi', address: 'Old St' })
+  })
+})

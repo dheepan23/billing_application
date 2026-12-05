@@ -3,7 +3,8 @@ import { validateProduct } from './validation'
 
 /** Header aliases (lower-case, punctuation-free) -> field. Covers the prepared Excel and our own export. */
 const ALIASES: Record<string, string> = {
-  serialno: 'sourceSerial', serial: 'sourceSerial',
+  cdno: 'sourceSerial', cd: 'sourceSerial', code: 'sourceSerial', codeno: 'sourceSerial',
+  serialno: 'sourceSerial', serial: 'sourceSerial', sno: 'sourceSerial',   // older files / supplier sheets
   category: 'category', categoryasprinted: 'category',
   productname: 'name', productnameasprinted: 'name', name: 'name',
   tamilname: 'tamilName',
@@ -61,7 +62,7 @@ export function planImport(existing: Product[], incoming: ProductInput[]): Impor
   return plan
 }
 
-export const EXPORT_HEADERS = ['Product ID', 'Serial No.', 'Product Name', 'Tamil Name', 'Category', 'Selling Price', 'Selling Unit', 'Current Stock', 'Low Stock Threshold', 'Status', 'Needs Review', 'Review Notes']
+export const EXPORT_HEADERS = ['Product ID', 'Cd.No', 'Product Name', 'Tamil Name', 'Category', 'Selling Price', 'Selling Unit', 'Current Stock', 'Low Stock Threshold', 'Status', 'Needs Review', 'Review Notes']
 
 export function productsToRows(products: Product[]): (string | number)[][] {
   return products.map(p => [`P-${String(p.id).padStart(4, '0')}`, p.sourceSerial ?? '', p.name, p.tamilName, p.category, p.price, p.unit,

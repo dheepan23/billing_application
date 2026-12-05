@@ -4,6 +4,13 @@ import { EMPTY_SHOP } from '../db/types'
 import { getShopDetails } from '../db/settingsRepo'
 import { formatINR } from '../lib/money'
 
+/** Internal-only details shown on screen next to a bill. Sits OUTSIDE .print-area and is marked no-print, so it never prints. */
+export function BillInternalInfo({ bill }: { bill: Bill }) {
+  if (!bill.introducer) return null
+  return <p className="no-print mt-3 rounded border border-dashed border-slate-300 bg-slate-50 p-2 text-sm" data-testid="internal-info">
+    Introducer: <b>{bill.introducer}</b> <span className="text-xs text-slate-500">(internal — not printed)</span></p>
+}
+
 export function BillView({ bill }: { bill: Bill }) {
   const [shop, setShop] = useState<ShopDetails>(EMPTY_SHOP)
   useEffect(() => { getShopDetails().then(setShop) }, [])
@@ -18,11 +25,13 @@ export function BillView({ bill }: { bill: Bill }) {
       <div className="my-2 flex justify-between border-y border-black py-1">
         <span>Est No: <b>{bill.billNo}</b></span><span>{d.toLocaleDateString('en-IN')} {d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
       </div>
-      {(bill.customerName || bill.customerPhone || bill.customerCity) && (
-        <div className="mb-2">Customer: <b>{[bill.customerName, bill.customerCity].filter(Boolean).join(', ')}</b>{bill.customerPhone && ` · Ph: ${bill.customerPhone}`}</div>)}
+      {/* Printable layout: never render bill.introducer here (internal-only field). */}
+      {(bill.customerName || bill.customerPhone || bill.customerCity || bill.customerAddress) && (
+        <div className="mb-2">Customer: <b>{[bill.customerName, bill.customerCity].filter(Boolean).join(', ')}</b>{bill.customerPhone && ` · Ph: ${bill.customerPhone}`}
+          {bill.customerAddress && <div>Address: {bill.customerAddress}</div>}</div>)}
       <table className="w-full border-collapse text-left tabular-nums">
         <thead><tr className="border-y border-black">
-          <th className="py-0.5 pr-1">#</th><th className="py-0.5">Item</th><th className="py-0.5 pl-2 text-right">Qty</th>
+          <th className="py-0.5 pr-1">Sl.No</th><th className="py-0.5">Item</th><th className="py-0.5 pl-2 text-right">Qty</th>
           <th className="py-0.5 pl-3 text-right">Rate</th><th className="py-0.5 pl-3 text-right">Amount</th></tr></thead>
         <tbody>{bill.items.map((it, i) => (
           <tr key={i} className="border-b border-dotted border-black align-top">

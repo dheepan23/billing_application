@@ -3,15 +3,23 @@ import type { Bill, BillItem } from './types'
 import { billTotals, lineAmount } from '../lib/calculations'
 
 export interface BillDraftLine { productId: number; name: string; unit: string; price: number; quantity: number }
-export interface BillDraft { customerName: string; customerPhone: string; customerCity: string; lines: BillDraftLine[]; discountPercent: number }
+export interface BillDraft {
+  customerName: string; customerPhone: string; customerCity: string; customerAddress?: string
+  introducer?: string   // internal only, never printed
+  lines: BillDraftLine[]; discountPercent: number
+}
 
 export const formatBillNo = (n: number) => `B-${String(n).padStart(4, '0')}`
 
-async function upsertCustomer(name: string, phone: string, city: string, now: string): Promise<number | null> {
+async function upsertCustomer(name: string, phone: string, city: string, address: string, now: string): Promise<number | null> {
   if (!name) return null
   const found = (await db.customers.where('name').equals(name).toArray()).find(c => c.phone === phone)
-  if (found) { if (city && found.city !== city) await db.customers.update(found.id!, { city, updatedAt: now }); return found.id! }
-  return db.customers.add({ name, phone, city, address: '', notes: '', createdAt: now, updatedAt: now })
+  if (found) {
+    const changes = { ...(city && found.city !== city ? { city } : {}), ...(address && found.address !== address ? { address } : {}) }
+    if (Object.keys(changes).length) await db.customers.update(found.id!, { ...changes, updatedAt: now })
+    return found.id!
+  }
+  return db.customers.add({ name, phone, city, address, notes: '', createdAt: now, updatedAt: now })
 }
 
 /** Saves the bill, numbers it, and deducts stock (never below 0, since stock may not have been entered yet). */
@@ -29,10 +37,11 @@ export async function saveBill(d: BillDraft): Promise<Bill> {
     const seq = ((await db.settings.get('billSeq'))?.value as number | undefined ?? 0) + 1
     await db.settings.put({ key: 'billSeq', value: seq })
     const now = new Date().toISOString()
-    const name = d.customerName.trim(), phone = d.customerPhone.trim()
+    const name = d.customerName.trim(), phone = d.customerPhone.trim(), address = (d.customerAddress ?? '').trim()
 
-    const customerId = await upsertCustomer(name, phone, d.customerCity.trim(), now)
-    const bill: Bill = { billNo: formatBillNo(seq), customerId, customerName: name, customerPhone: phone, customerCity: d.customerCity.trim(), items,
+    const customerId = await upsertCustomer(name, phone, d.customerCity.trim(), address, now)
+    const bill: Bill = { billNo: formatBillNo(seq), customerId, customerName: name, customerPhone: phone, customerCity: d.customerCity.trim(),
+      customerAddress: address, introducer: (d.introducer ?? '').trim(), items,
       subtotal: t.subtotal, discountPercent: d.discountPercent, discount: t.discount, total: t.total, createdAt: now }
     bill.id = await db.bills.add(bill)
 
@@ -50,17 +59,18 @@ export async function saveBill(d: BillDraft): Promise<Bill> {
 }
 
 /** Re-assigns a saved estimate to another customer (e.g. the first customer cancelled).
- *  Items, totals, est no and stock are untouched; the previous customer is kept in the bill's history. */
-export async function replaceBillCustomer(id: number, c: { name: string; phone: string; city: string }): Promise<Bill> {
+ *  Items, totals, est no, stock and introducer are untouched; the previous customer is kept in the bill's history. */
+export async function replaceBillCustomer(id: number, c: { name: string; phone: string; city: string; address?: string }): Promise<Bill> {
   const name = c.name.trim()
   if (!name) throw new Error('Enter the new customer name.')
   return db.transaction('rw', [db.bills, db.customers], async () => {
     const bill = await db.bills.get(id)
     if (!bill) throw new Error('Estimate not found.')
-    const now = new Date().toISOString(), phone = c.phone.trim(), city = c.city.trim()
-    const customerId = await upsertCustomer(name, phone, city, now)
-    const updated: Bill = { ...bill, customerId, customerName: name, customerPhone: phone, customerCity: city,
-      previousCustomers: [...(bill.previousCustomers ?? []), { name: bill.customerName, phone: bill.customerPhone, city: bill.customerCity ?? '', replacedAt: now }] }
+    const now = new Date().toISOString(), phone = c.phone.trim(), city = c.city.trim(), address = (c.address ?? '').trim()
+    const customerId = await upsertCustomer(name, phone, city, address, now)
+    // The old address must not stay on the estimate: it is printed, and it belonged to the previous customer.
+    const updated: Bill = { ...bill, customerId, customerName: name, customerPhone: phone, customerCity: city, customerAddress: address,
+      previousCustomers: [...(bill.previousCustomers ?? []), { name: bill.customerName, phone: bill.customerPhone, city: bill.customerCity ?? '', address: bill.customerAddress ?? '', replacedAt: now }] }
     await db.bills.put(updated)
     return updated
   })

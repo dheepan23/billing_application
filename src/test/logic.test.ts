@@ -70,3 +70,12 @@ describe('sumINR', () => {
     expect(sumINR([])).toBe(0)
   })
 })
+
+describe('Cd.No in import/export', () => {
+  it('exports the "Cd.No" header and imports Cd.No, S.No and Serial No. columns', async () => {
+    const { EXPORT_HEADERS, parseProductRows } = await import('../lib/importExport')
+    expect(EXPORT_HEADERS[1]).toBe('Cd.No')
+    const base = { Category: 'A', 'Product Name': 'X', Rate: 10, Unit: 'BOX' }
+    for (const h of ['Cd.No', 'S.No', 'Serial No.']) expect(parseProductRows([{ ...base, [h]: 7 }])[0].product?.sourceSerial).toBe(7)
+  })
+})

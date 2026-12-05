@@ -33,6 +33,6 @@ Setup lives in `src/test/setup.ts`. Tests live in `src/test/`.
 - Bug fix: write the failing test first.
 
 ## Gotchas
-- Catalogue counts (125 items, S.No 1 = Kuruvi ₹23) are baked into the tests. Update them deliberately when the catalogue changes (`price-catalogue-update`).
+- Catalogue counts (125 items, Cd.No 1 = Kuruvi ₹23) are baked into the tests. Update them deliberately when the catalogue changes (`price-catalogue-update`).
 - Dates: build test dates with explicit local times. `computeDashboardStats` takes `now` as a parameter; use it rather than mocking the clock.
 - Don't snapshot whole pages. Assert the specific totals and labels a shop owner would check.

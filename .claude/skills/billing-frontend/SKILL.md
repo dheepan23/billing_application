@@ -26,9 +26,20 @@ estimate pad. Speed, big clear totals, and no surprises matter more than visual 
 - Money is always rendered with `formatINR`; dates with `toLocaleDateString('en-IN')` / `toLocaleString('en-IN')`.
 
 ## The billing counter (src/pages/Billing.tsx): protect the keyboard flow
-Search box (autofocus) → type S.No or English/Tamil name → **Enter** adds the first match →
-focus jumps to that line's Qty (pre-selected, so typing replaces it) → ↑/↓ step → **Enter/Esc** returns to search.
-Adding the same product again increments its qty. The `+`/`−` buttons never go below 1. Any change here must keep this
+Layout top-to-bottom mirrors the paper estimate: customer name / phone / city (autofocus on name) → item rows →
+"next item" search box **directly under the last row** (outside the scrolling table wrapper so its dropdown isn't clipped) → totals.
+Keys: **Enter** moves name → phone → city → search. Type Cd.No or English/Tamil name → **Enter** adds the first match →
+focus jumps to that line's Qty (pre-selected, so typing replaces it) → **+/−** step the qty → **Enter/Esc** returns to the search row
+below the items. Clear / New bill focuses the customer name again.
+**Arrow keys navigate, they never change values** (user decision): ↑ in the search box jumps to the LAST entered line's Qty;
+inside rows ↑/↓ move to the same box (Qty or Rate) on the previous/next line; ↓ on the last line returns to search.
+All row keys live in ONE `onRowKey` handler on the `<tr>` (keys bubble up from the Qty/Rate inputs and the −/+/Remove
+buttons), so they react wherever the row is pointed. Don't add key handlers on the inner inputs, because a key would act twice.
+Enter on a pointed row edits its qty; Enter in an input returns to search; Enter on a button keeps its click; Esc → search.
+**Delete** removes a line: each `<tr>` is focusable (click it, or be in its Qty/Rate box) and handles the Delete key
+(Backspace still edits numbers). After removal the cursor goes to the next line's Qty, else the previous one, else search;
+the target is decided inside the `setLines` updater so fast repeated Deletes never focus a removed row.
+Adding the same product again increments its qty. The `+`/`−` buttons and keys never go below 1. Any change here must keep this
 loop working without a mouse; `src/test/Billing.ui.test.tsx` checks it.
 
 ## Accessibility = testability

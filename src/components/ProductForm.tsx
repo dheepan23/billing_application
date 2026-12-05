@@ -11,25 +11,28 @@ export const blankProduct = (threshold = 5): ProductInput => ({
 export function ProductForm({ initial, categories, onSave, onCancel }: {
   initial: Product | ProductInput; categories: string[]; onSave: (p: ProductInput) => void | Promise<void>; onCancel: () => void
 }) {
-  const [v, setV] = useState({ ...initial, price: String(initial.price), currentStock: String(initial.currentStock), lowStockThreshold: String(initial.lowStockThreshold) })
+  const [v, setV] = useState({ ...initial, cdNo: initial.sourceSerial == null ? '' : String(initial.sourceSerial), price: String(initial.price), currentStock: String(initial.currentStock), lowStockThreshold: String(initial.lowStockThreshold) })
   const [errors, setErrors] = useState<FieldErrors>({})
   const set = (k: string, val: string | boolean) => setV(s => ({ ...s, [k]: val }))
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     const p: ProductInput = {
       name: v.name.trim(), category: v.category.trim(), tamilName: v.tamilName.trim(), unit: v.unit.trim(),
       price: v.price.trim() === '' ? NaN : Number(v.price), currentStock: Number(v.currentStock), lowStockThreshold: Number(v.lowStockThreshold),
-      isActive: v.isActive, sourceSerial: v.sourceSerial, sourcePage: v.sourcePage, needsReview: v.needsReview, reviewNote: v.reviewNote,
+      isActive: v.isActive, sourceSerial: v.cdNo.trim() === '' ? null : Number(v.cdNo), sourcePage: v.sourcePage, needsReview: v.needsReview, reviewNote: v.reviewNote,
     }
     const errs = validateProduct(p)
     setErrors(errs)
-    if (!Object.keys(errs).length) onSave(p)
+    if (Object.keys(errs).length) return
+    try { await onSave(p) } catch (x) { setErrors({ sourceSerial: (x as Error).message }) }   // e.g. duplicate Cd.No from the repo
   }
 
   return (
     <form onSubmit={submit} className="grid grid-cols-2 gap-3" noValidate>
       <div className="col-span-2"><Field label="Product name" error={errors.name}><input className={input} value={v.name} onChange={e => set('name', e.target.value)} /></Field></div>
+      <Field label="Cd.No (optional)" error={errors.sourceSerial}><input className={input} inputMode="numeric" value={v.cdNo} onChange={e => set('cdNo', e.target.value)} placeholder="Code used for billing" /></Field>
+      <div />
       <div className="col-span-2"><Field label="Tamil name (optional)"><input className={input} value={v.tamilName} onChange={e => set('tamilName', e.target.value)} /></Field></div>
       <Field label="Category" error={errors.category}>
         <input className={input} list="cats" value={v.category} onChange={e => set('category', e.target.value)} />
