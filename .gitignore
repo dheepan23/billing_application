@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dev-dist/
+*.tsbuildinfo
+coverage/
+.env*
+*.log
+.DS_Store
+.claude/settings.local.json
+# customer data exported from the app must never be committed
+crackers-backup-*.json
